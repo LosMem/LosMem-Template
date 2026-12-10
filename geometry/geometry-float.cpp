@@ -5,8 +5,8 @@ typedef long double db;
 
 using namespace std;
 
-const db eps=1e-9L;
-const db meps=1e-18L;
+const db eps=1e-10L;
+const db meps=1e-20L;
 const db pi=acosl(-1.0L);
 
 int sgn(db x,db e=eps){return (x>e)-(x<-e);}
