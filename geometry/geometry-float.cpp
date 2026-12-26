@@ -5,9 +5,10 @@ typedef long double db;
 
 using namespace std;
 
+// 原始整点判定适用范围为 [-1e8,1e8]，坐标达到 1e9 时用 geometry-int.cpp。
 const db eps=1e-10L;
-const db meps=1e-20L;
-const db pi=acosl(-1.0L);
+const db meps=1e-18L;
+const db pi=acos(db(-1));
 
 int sgn(db x,db e=eps){return (x>e)-(x<-e);}
 bool eq(db a,db b){return abs(a-b)<=max(eps,meps*max(abs(a),abs(b)));}
@@ -24,11 +25,11 @@ struct vec
 	db operator*(vec b)const{return x*b.y-y*b.x;}
 	bool operator==(vec b)const{return eq(x,b.x)&&eq(y,b.y);}
 	bool operator<(vec b)const{return x!=b.x?x<b.x:y<b.y;}
-	vec rot(db d)const{vec w={sinl(d),cosl(d)};return {*this*w,*this^w};}
+	vec rot(db d)const{vec w={sin(d),cos(d)};return {*this*w,*this^w};}
 	vec rot90(int z=1)const{return {-y*z,x*z};}
 	db d1()const{return abs(x)+abs(y);}
 	db d2()const{return *this^*this;}
-	db d()const{return sqrtl(x*x+y*y);}
+	db d()const{return sqrt(d2());}
 };
 int dir(vec a,vec b){return sgn(a*b,meps*a.d1()*b.d1());}
 int ori(vec a,vec b,vec c){return dir(b-a,c-a);}
@@ -70,17 +71,18 @@ struct seg
 struct poly
 {
 	vector<vec> a;
-	db C()
+	db C()const
 	{
 		db ans=0;
-		for(int i=0,n=a.size();i<n;++i)ans+=(a[i]-a[(i+1)%n]).d();
+		for(int i=1,n=a.size();i<n;++i)ans+=(a[i-1]-a[i]).d();
+		if(a.size()>1)ans+=(a.back()-a.front()).d();
 		return ans;
 	}
-	db S()
+	db S()const
 	{
 		db ans=0;
-		for(int i=0,n=a.size();i<n;++i)
-			ans+=(a[i]-a[0])*(a[(i+1)%n]-a[0]);
+		for(int i=2,n=a.size();i<n;++i)
+			ans+=(a[i-1]-a[0])*(a[i]-a[0]);
 		return ans/2;
 	}
 };

@@ -1,37 +1,30 @@
-// 接在任一二维几何核后使用。
-// ins 只支持插点，chk 判断点是否在当前凸包内（含边界）。
-// 重复点会被忽略；插入均摊 O(log n)，查询 O(log n)，不支持删除。
+// 接在二维浮点几何核后使用。ins 插点，chk 判断点是否在凸包内（含边界）。
+// 维护凸壳直接比较叉积与 0，查询边界使用 eps。all 按坐标精确去重。
+// 插入均摊 O(log n)，查询 O(log n)，空间 O(n)。
 struct dynamic_convex
 {
 	set<vec>u,d,all;
 	static bool inside(const set<vec>&h,vec p,int z)
 	{
-		if(h.empty())return 0;
 		auto r=h.lower_bound(p);
+		if(r==h.end())return !h.empty()&&*h.rbegin()==p;
 		if(r==h.begin())return *r==p;
-		if(r==h.end())return 0;
-		return z*(~seg{*prev(r),*r}|p)<=0;
+		seg e{*prev(r),*r};
+		return z*((e.s-p)*(e.t-p))<=0||(e&p);
 	}
 	static void add(set<vec>&h,vec p,int z)
 	{
 		auto r=h.lower_bound(p);
-		if(r!=h.begin()&&r!=h.end()&&z*(~seg{*prev(r),*r}|p)<=0)
-			return;
-		auto t=h.insert(p).first;
-		while(r!=h.end()&&next(r)!=h.end())
+		auto side=[&](vec a,vec b,vec q){return z*((a-q)*(b-q));};
+		if(r!=h.begin()&&r!=h.end()&&side(*prev(r),*r,p)<=0)return;
+		auto t=h.insert(r,p);
+		auto bad=[&](auto i)
 		{
-			auto nr=next(r);
-			if(z*(~seg{p,*nr}|*r)>0)break;
-			h.erase(r);r=nr;
-		}
-		while(t!=h.begin())
-		{
-			auto l=prev(t);
-			if(l==h.begin())break;
-			auto pl=prev(l);
-			if(z*(~seg{*pl,p}|*l)>0)break;
-			h.erase(l);
-		}
+			return i!=h.begin()&&next(i)!=h.end()
+				&&side(*prev(i),*next(i),*i)<=0;
+		};
+		while(r!=h.end()&&bad(r))r=h.erase(r);
+		while(t!=h.begin()&&bad(prev(t)))h.erase(prev(t));
 	}
 	void ins(vec p)
 	{
@@ -40,6 +33,6 @@ struct dynamic_convex
 	}
 	bool chk(vec p)const
 	{
-		return inside(u,p,1)&&inside(d,p,-1);
+		return (inside(u,p,1)&&inside(d,p,-1))||all.count(p);
 	}
 };

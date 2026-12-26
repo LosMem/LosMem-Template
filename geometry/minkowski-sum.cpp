@@ -1,26 +1,21 @@
 // 接在任一二维几何核后使用。
 // 要求 P、Q 均为非退化凸多边形，顶点按逆时针排列且首尾不重复。
-poly minkowski(poly P,poly Q)
+// 从字典序最小点开始逆时针输出，保留共线点。时间 O(n+m)，额外空间 O(1)。
+poly minkowski(const poly& P,const poly& Q)
 {
-	if(P.a.empty()||Q.a.empty())return {};
-	auto fix=[](vector<vec>& p)
+	const auto &a=P.a,&b=Q.a;
+	int n=a.size(),m=b.size();
+	if(!n||!m)return {};
+	int i=min_element(a.begin(),a.end())-a.begin();
+	int j=min_element(b.begin(),b.end())-b.begin();
+	poly c;
+	c.a.reserve(n+m);
+	for(int x=n,y=m;x||y;)
 	{
-		int k=min_element(p.begin(),p.end())-p.begin();
-		rotate(p.begin(),p.begin()+k,p.end());
-	};
-	fix(P.a);fix(Q.a);
-	int i=0,j=0,n=P.a.size(),m=Q.a.size();
-	vec u=P.a[0]+Q.a[0];
-	vector<vec>c;
-	c.push_back(u);
-	while(i<n||j<m)
-	{
-		vec ea=i<n?P.a[(i+1)%n]-P.a[i]:vec{0,0};
-		vec eb=j<m?Q.a[(j+1)%m]-Q.a[j]:vec{0,0};
-		if(j==m||(i<n&&ea*eb>=0)){u=u+ea;++i;}
-		else{u=u+eb;++j;}
-		c.push_back(u);
+		c.a.push_back(a[i]+b[j]);
+		int u=i+1==n?0:i+1,v=j+1==m?0:j+1;
+		if(!y||(x&&(a[u]-a[i])*(b[v]-b[j])>=0))i=u,--x;
+		else j=v,--y;
 	}
-	c.pop_back();
-	return {c};
+	return c;
 }

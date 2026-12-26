@@ -41,10 +41,8 @@ struct line
 	rvec operator*(line b)const
 	{
 		i128 z=v*b.v,t=(b.s-s)*b.v;
-		i128 x=s.x*z+v.x*t;
-		i128 y=s.y*z+v.y*t;
-		if(z<0)x=-x,y=-y,z=-z;
-		return {x,y,z};
+		rvec p{s.x*z+v.x*t,s.y*z+v.y*t,z};
+		return z<0?rvec{-p.x,-p.y,-z}:p;
 	}
 };
 struct seg
@@ -53,11 +51,7 @@ struct seg
 	line operator~()const{return {s,t-s};}
 	bool operator&(vec u)const
 	{
-		vec v=t-s;
-		if(v.d1()==0)return u==s;
-		return !sgn(v*(u-s))
-			&&sgn((u-s)^v)>=0
-			&&sgn((u-t)^v)<=0;
+		return !ori(s,t,u)&&((u-s)^(u-t))<=0;
 	}
 	int operator&(seg b)const
 	{
@@ -70,11 +64,11 @@ struct seg
 struct poly
 {
 	vector<vec> a;
-	ll S2()
+	ll S2()const
 	{
-		ll ans=0;
-		for(int i=0,n=a.size();i<n;++i)
-			ans+=(a[i]-a[0])*(a[(i+1)%n]-a[0]);
-		return ans;
+		i128 ans=0;
+		for(int i=2,n=a.size();i<n;++i)
+			ans+=(a[i-1]-a[0])*(a[i]-a[0]);
+		return (ll)ans;
 	}
 };

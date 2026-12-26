@@ -1,49 +1,41 @@
 // 接在二维整数几何核后使用。有向直线保留左侧。
 // 交集应为有界、非退化的凸多边形；空集、无界或退化情况返回空数组。
+// 方向向量按极角逆时针循环有序时 O(n)，否则 O(n log n)。
 vector<rvec> half_plane(vector<line> s)
 {
-	if(s.empty())return {};
+	if(s.size()<3)return {};
 	auto hf=[](vec v){return v.y<0||(v.y==0&&v.x<0);};
-	auto par=[](line a,line b){return dir(a.v,b.v)==0;};
-	sort(s.begin(),s.end(),[&](line a,line b)
+	auto cmp=[&](const line& a,const line& b)
 	{
-		int x=hf(a.v),y=hf(b.v);
-		if(x!=y)return x<y;
-		ll c=a.v*b.v;
-		return c?c>0:b.v*(a.s-b.s)>0;
-	});
-	deque<line>q;
-	auto trim=[&](line t,bool ps)
-	{
-		while(q.size()>1)
-		{
-			line a=ps?q.back():q.front();
-			line b=ps?q[q.size()-2]:q[1];
-			if(par(a,b))return 0;
-			if((t|(a*b))>0)break;
-			if(ps)q.pop_back();
-			else q.pop_front();
-		}
-		return 1;
+		return hf(a.v)!=hf(b.v)?!hf(a.v):a.v*b.v>0;
 	};
-	for(auto t:s)
+	auto it=is_sorted_until(s.begin(),s.end(),cmp);
+	if(it!=s.end())
 	{
-		if(!q.empty()&&par(q.back(),t)&&(q.back().v^t.v)>0)
-		{
-			if((t|q.back().s)>=0)continue;
-			q.pop_back();
-		}
-		if(!trim(t,1)||!trim(t,0))return {};
-		q.push_back(t);
+		if(!cmp(s.front(),s.back())&&is_sorted(it,s.end(),cmp))
+			rotate(s.begin(),it,s.end());
+		else sort(s.begin(),s.end(),cmp);
 	}
-	if(q.size()<3
-	||!trim(q.front(),1)
-	||!trim(q.back(),0)
-	||q.size()<3
-	||dir(q.back().v,q[0].v)<=0)
-		return {};
+	int l=0,r=-1;
+	auto trim=[&](const line& t,int& i,int d)
+	{
+		while(l<r&&(t|(s[i]*s[i+d]))<=0)i+=d;
+	};
+	for(const auto& t:s)
+	{
+		if(l<=r&&!dir(s[r].v,t.v)&&(s[r].v^t.v)>0)
+		{
+			if((t|s[r].s)>=0)continue;
+			--r;
+		}
+		trim(t,r,-1);trim(t,l,1);
+		if(l<=r&&!dir(s[r].v,t.v))return {};
+		s[++r]=t;
+	}
+	trim(s[l],r,-1);trim(s[r],l,1);
+	if(r-l<2||dir(s[r].v,s[l].v)<=0)return {};
 	vector<rvec>a;
-	for(int i=0,n=q.size();i<n;++i)
-		a.push_back(q[i]*q[(i+1)%n]);
+	a.reserve(r-l+1);
+	for(int i=l;i<=r;++i)a.push_back(s[i]*s[i==r?l:i+1]);
 	return a;
 }
